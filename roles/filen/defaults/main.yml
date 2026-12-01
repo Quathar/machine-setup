@@ -1,0 +1,5 @@
+---
+filen:
+  version: '3.0.55'
+  deb_path: '/tmp/Filen_linux_amd64.deb'
+  sha256: '3e12935b7467dbde6c5e6f7b1a2592ff8503969676a5940dac5dea1a78b512c7'
