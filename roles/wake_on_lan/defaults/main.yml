@@ -1,0 +1,3 @@
+---
+# Default to the primary (default-route) wired interface; override if needed (e.g. eno1).
+wol_interface: "{{ (ansible_facts.get('default_ipv4', {})).get('interface', '') }}"

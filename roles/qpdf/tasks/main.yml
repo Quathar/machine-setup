@@ -1,0 +1,14 @@
+---
+- name: Install qpdf
+  become: true
+  ansible.builtin.apt:
+    name: qpdf
+    state: present
+    update_cache: true
+
+- name: Install pdf-encrypt command
+  become: true
+  ansible.builtin.copy:
+    src: pdf-encrypt
+    dest: /usr/local/bin/pdf-encrypt
+    mode: '0755'

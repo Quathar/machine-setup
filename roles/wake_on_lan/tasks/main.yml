@@ -1,0 +1,75 @@
+---
+- name: Ensure ethtool is installed
+  become: true
+  ansible.builtin.apt:
+    name: ethtool
+    state: present
+    update_cache: true
+
+- name: Determine Wake-on-LAN interface
+  ansible.builtin.set_fact:
+    wol_iface: "{{ wol_interface | default((ansible_facts.get('default_ipv4', {})).get('interface', ''), true) }}"
+
+- name: Ensure Wake-on-LAN interface is set
+  ansible.builtin.assert:
+    that:
+      - wol_iface | length > 0
+    fail_msg: >-
+      Could not determine a network interface for Wake-on-LAN.
+      Set 'wol_interface' (e.g. eno1) and re-run the playbook.
+
+- name: Get active NetworkManager connection for interface
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - GENERAL.CONNECTION
+      - device
+      - show
+      - "{{ wol_iface }}"
+  register: wol_connection
+  changed_when: false
+
+- name: Ensure NetworkManager connection exists for interface
+  ansible.builtin.assert:
+    that:
+      - wol_connection.stdout | trim | length > 0
+      - wol_connection.stdout | trim != '--'
+    fail_msg: >-
+      No NetworkManager connection found for interface '{{ wol_iface }}'.
+      Set 'wol_interface' to a wired interface managed by NetworkManager.
+
+- name: Read current Wake-on-LAN setting
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - -g
+      - 802-3-ethernet.wake-on-lan
+      - connection
+      - show
+      - "{{ wol_connection.stdout | trim }}"
+  register: wol_current
+  changed_when: false
+
+- name: Persist Wake-on-LAN on NetworkManager connection
+  become: true
+  ansible.builtin.command:
+    argv:
+      - nmcli
+      - connection
+      - modify
+      - "{{ wol_connection.stdout | trim }}"
+      - 802-3-ethernet.wake-on-lan
+      - magic
+  when: "'magic' not in (wol_current.stdout | trim)"
+
+- name: Enable Wake-on-LAN now
+  become: true
+  ansible.builtin.command:
+    argv:
+      - ethtool
+      - -s
+      - "{{ wol_iface }}"
+      - wol
+      - g
+  changed_when: false

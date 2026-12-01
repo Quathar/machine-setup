@@ -1,0 +1,86 @@
+---
+- name: Install Zsh
+  become: true
+  ansible.builtin.apt:
+    name: zsh
+    state: present
+    update_cache: true
+
+- name: Set Zsh as the default shell
+  become: true
+  ansible.builtin.user:
+    name: "{{ ansible_facts['user_id'] }}"
+    shell: /bin/zsh
+
+- name: Install Oh My Zsh
+  ansible.builtin.shell: |
+    RUNZSH=no CHSH=no KEEP_ZSHRC=yes \
+    sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" '' --unattended
+  args:
+    creates: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/oh-my-zsh.sh"
+
+- name: Enable Zsh plugins
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    regexp: '^plugins=\('
+    line: 'plugins=(git zsh-autosuggestions zsh-syntax-highlighting)'
+
+- name: Copy Zsh aliases
+  ansible.builtin.copy:
+    src: aliases.zsh
+    dest: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/aliases.zsh"
+    mode: '0644'
+
+- name: Create user fonts directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/share/fonts"
+    state: directory
+    mode: '0755'
+
+- name: Install Oh My Posh
+  become: true
+  ansible.builtin.shell: |
+    curl -s https://ohmyposh.dev/install.sh | bash -s -- -d "/usr/local/bin"
+  args:
+    creates: '/usr/local/bin/oh-my-posh'
+
+- name: Install Meslo Nerd Font
+  ansible.builtin.shell: |
+    if ! fc-list 2>/dev/null | grep -qi "MesloLGM Nerd Font"; then
+      oh-my-posh font install meslo
+      echo changed
+    fi
+  register: meslo_font
+  changed_when: "'changed' in meslo_font.stdout"
+
+- name: Configure Ptyxis font
+  ansible.builtin.shell: |
+    if command -v gsettings >/dev/null 2>&1 && gsettings list-schemas 2>/dev/null | grep -q '^org.gnome.Ptyxis$'; then
+      current=$(gsettings get org.gnome.Ptyxis font-name 2>/dev/null || true)
+      if [ "$current" != "'MesloLGM Nerd Font Mono 12'" ]; then
+        gsettings set org.gnome.Ptyxis font-name "MesloLGM Nerd Font Mono 12"
+        echo changed
+      fi
+    fi
+  register: ptyxis_font
+  changed_when: "'changed' in ptyxis_font.stdout"
+
+- name: Create Oh My Posh themes directory
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.posh"
+    state: directory
+    mode: '0755'
+
+- name: Copy Oh My Posh theme
+  ansible.builtin.copy:
+    src: huvix.omp.custom.json
+    dest: "{{ ansible_facts['env']['HOME'] }}/.posh/huvix.omp.custom.json"
+    mode: '0644'
+
+- name: Configure Oh My Posh in Zsh
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    regexp: '^eval "\$\('
+    line: "eval \"$(oh-my-posh init zsh --config {{ ansible_facts['env']['HOME'] }}/.posh/huvix.omp.custom.json)\""
+    create: true
+    mode: '0644'

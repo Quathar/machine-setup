@@ -1,0 +1,5 @@
+---
+bitwarden:
+  version: '2026.11.0'
+  deb_path: '/tmp/Bitwarden-amd64.deb'
+  sha256: 'ab9e0fda0fed3787517c1919966271831f888cfbee711adeaf3e1afb57eb4a8f'

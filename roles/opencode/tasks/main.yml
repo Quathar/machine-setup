@@ -1,0 +1,12 @@
+---
+- name: Install OpenCode
+  ansible.builtin.shell: |
+    curl -fsSL https://opencode.ai/v2/install | bash
+  args:
+    creates: "{{ ansible_facts['env']['HOME'] }}/.opencode/bin/opencode"
+
+- name: Add OpenCode to PATH
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    line: 'export PATH="$HOME/.opencode/bin:$PATH"'
+    create: true
