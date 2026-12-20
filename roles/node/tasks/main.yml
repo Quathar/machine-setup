@@ -1,0 +1,53 @@
+---
+- name: Install fnm dependencies
+  become: true
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+    update_cache: true
+
+- name: Install fnm
+  ansible.builtin.shell: |
+    curl -fsSL https://fnm.vercel.app/install | bash -s -- --install-dir "{{ ansible_facts['env']['HOME'] }}/.local/share/fnm" --skip-shell
+  args:
+    creates: "{{ ansible_facts['env']['HOME'] }}/.local/share/fnm/fnm"
+
+- name: Configure fnm in Zsh
+  ansible.builtin.blockinfile:
+    path: "{{ ansible_facts['env']['HOME'] }}/.zshrc"
+    marker: "# {mark} ANSIBLE MANAGED fnm"
+    create: true
+    block: |
+      FNM_PATH="{{ ansible_facts['env']['HOME'] }}/.local/share/fnm"
+      if [ -d "$FNM_PATH" ]; then
+        export PATH="$FNM_PATH:$PATH"
+        eval "$(fnm env --use-on-cd --shell zsh)"
+      fi
+
+- name: Install latest LTS Node.js
+  ansible.builtin.shell: |
+    FNM_DIR="{{ ansible_facts['env']['HOME'] }}/.local/share/fnm"
+    export PATH="$FNM_DIR:$PATH"
+    eval "$(fnm env --shell bash)"
+    if [ ! -e "$FNM_DIR/aliases/lts-latest" ]; then
+      fnm install --lts
+      fnm default lts-latest
+      echo changed
+    fi
+  args:
+    executable: /bin/bash
+  register: node_lts
+  changed_when: "'changed' in node_lts.stdout"
+
+- name: Install pnpm globally
+  ansible.builtin.shell: |
+    export PATH="{{ ansible_facts['env']['HOME'] }}/.local/share/fnm:$PATH"
+    eval "$(fnm env --shell bash)"
+    if ! command -v pnpm >/dev/null 2>&1; then
+      npm install -g pnpm
+      echo changed
+    fi
+  args:
+    executable: /bin/bash
+  register: pnpm_install
+  changed_when: "'changed' in pnpm_install.stdout"

@@ -25,6 +25,8 @@ Steps that are already done are skipped, so it's safe to run again.
 | `vscode` | VS Code + settings/keybindings + `Vue` and `Java` profiles |
 | `opencode` | OpenCode CLI (and adds it to `PATH` in `.zshrc`) |
 | `qpdf` | `qpdf` + a `pdf-encrypt` command that encrypts PDFs in the current folder into `./encrypted` |
+| `node` | fnm (Fast Node Manager), latest LTS Node.js, and global `pnpm` (with fnm wired into Zsh) |
+| `sqlite` | `sqlite3` + Letos (SQLiteStudio, pinned AppImage) with a `sqlitestudio` command |
 
 ## ✅ Requirements
 
